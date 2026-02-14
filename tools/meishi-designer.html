@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🖨️ SUNMI 名刺デザイナー</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;600;700;800&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Noto Sans JP','Hiragino Kaku Gothic ProN',sans-serif;background:linear-gradient(145deg,#f5f1e8 0%,#ebe5d6 50%,#e8e0d0 100%);min-height:100vh;color:#333}
+
+  .header{background:linear-gradient(135deg,#2d2820 0%,#4a3f30 100%);padding:18px 20px 14px;color:#fff;border-bottom:3px solid #8b7355}
+  .header h1{font-size:18px;font-weight:800;letter-spacing:.05em}
+  .header p{margin-top:4px;font-size:11px;color:#c4b89a}
+
+  .tabs{display:flex;border-bottom:1px solid #d8d0c0;background:#f9f5ec;position:sticky;top:0;z-index:50}
+  .tab-btn{flex:1;padding:10px;border:none;cursor:pointer;font-size:13px;font-weight:600;font-family:inherit;background:0 0;color:#999;border-bottom:2px solid transparent;transition:.2s}
+  .tab-btn.active{background:#fff;color:#3a3020;border-bottom-color:#4a7c59}
+
+  .content{max-width:480px;margin:0 auto;padding:0 0 80px}
+  .panel{display:none;padding:12px 14px}
+  .panel.active{display:block}
+
+  .section-card{background:#fff;border:1px solid #e0d8cc;border-radius:8px;margin-bottom:6px;overflow:hidden;transition:.2s}
+  .section-card.disabled{background:#f8f8f8;border-color:#eee;opacity:.6}
+  .section-header{display:flex;align-items:center;gap:8px;padding:8px 10px;cursor:pointer;user-select:none}
+  .section-header.expanded{background:#faf6ee}
+  .section-icon{font-size:14px;width:22px;text-align:center}
+  .section-label{flex:1;font-size:13px;font-weight:600;color:#3a3a3a}
+
+  .toggle{width:36px;height:20px;border-radius:10px;border:none;cursor:pointer;position:relative;transition:.2s;flex-shrink:0}
+  .toggle.on{background:#4a7c59}
+  .toggle.off{background:#ccc}
+  .toggle-knob{width:16px;height:16px;border-radius:50%;background:#fff;position:absolute;top:2px;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  .toggle.on .toggle-knob{left:18px}
+  .toggle.off .toggle-knob{left:2px}
+
+  .move-btns{display:flex;flex-direction:column;gap:1px;flex-shrink:0}
+  .move-btn{border:none;background:0 0;cursor:pointer;font-size:10px;padding:0;color:#888}
+  .move-btn:disabled{color:#ddd;cursor:default}
+
+  .expand-arrow{font-size:12px;color:#aaa;transition:transform .2s}
+  .expand-arrow.open{transform:rotate(180deg)}
+
+  .section-body{padding:8px 12px 12px;border-top:1px solid #f0ebe0;display:none}
+  .section-body.open{display:block}
+
+  label.field-label{display:block;font-size:11px;color:#888;margin-bottom:2px;margin-top:6px}
+  input[type="text"],input[type="url"]{width:100%;padding:6px 8px;border:1px solid #ddd;border-radius:6px;font-size:13px;outline:none;font-family:inherit}
+  input[type="text"]:focus,input[type="url"]:focus{border-color:#4a7c59}
+  input[type="range"]{flex:1;accent-color:#4a7c59}
+  .range-row{display:flex;align-items:center;gap:6px}
+  .range-val{font-size:12px;color:#888;min-width:32px;text-align:right}
+
+  .chip{border:none;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12px;font-weight:600;transition:.15s;font-family:inherit}
+  .chip.active{background:#4a7c59;color:#fff}
+  .chip.inactive{background:#eee;color:#666}
+  .row{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+
+  .add-btn{width:100%;padding:8px;margin-top:8px;border:2px dashed #d0c8b8;border-radius:8px;background:0 0;cursor:pointer;font-size:13px;color:#8a7e6e;font-weight:600;font-family:inherit;transition:.2s}
+  .add-btn:hover{border-color:#4a7c59;color:#4a7c59}
+  .add-menu{background:#fff;border:1px solid #e0d8cc;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.1);overflow:hidden;margin-top:4px;display:none}
+  .add-menu.open{display:block}
+  .add-menu button{display:block;width:100%;padding:10px 14px;border:none;background:0 0;cursor:pointer;font-size:13px;text-align:left;font-family:inherit;border-bottom:1px solid #f5f0e8}
+  .add-menu button:hover{background:#faf6ee}
+  .add-menu button:last-child{border-bottom:none}
+
+  .delete-btn{margin-top:8px;padding:4px 10px;border:1px solid #e8aaaa;border-radius:6px;background:#fff;color:#c55;font-size:11px;cursor:pointer;font-family:inherit}
+  .delete-btn:hover{background:#ffeaea}
+
+  .hint-box{margin-top:16px;padding:12px;background:#fff;border-radius:8px;border:1px solid #e8e0d0}
+  .hint-box .hint-title{font-size:11px;color:#888;font-weight:600;margin-bottom:6px}
+  .hint-box ul{margin:0;padding-left:18px;font-size:11px;color:#777;line-height:1.8}
+
+  .preview-panel{text-align:center;padding:20px 14px}
+  .preview-label{font-size:12px;color:#999;font-weight:600;letter-spacing:.05em;margin-bottom:12px}
+
+  .receipt{width:384px;max-width:100%;background:#FFFEF7;padding:20px 12px;box-shadow:0 2px 20px rgba(0,0,0,.12),0 0 0 1px rgba(0,0,0,.04);border-radius:2px;position:relative;margin:0 auto;text-align:left}
+  .receipt .perf-edge{position:absolute;left:0;right:0;height:4px;background-image:radial-gradient(circle,#ddd 1px,transparent 1px);background-size:8px 4px}
+  .receipt .perf-top{top:0}
+  .receipt .perf-bottom{bottom:0}
+
+  .r-text{margin:3px 4px;color:#1a1a1a;line-height:1.4;word-break:break-all}
+  .r-text.big{margin:10px 4px 2px}
+  .r-divider{margin:8px 16px}
+  .r-qr{text-align:center;margin:12px 0 4px}
+  .r-qr-caption{font-size:10px;color:#666;margin-top:4px;text-align:center}
+  .r-image{text-align:center;margin:8px 0}
+  .r-image img{max-width:100%;object-fit:contain}
+  .r-image-placeholder{width:60%;height:80px;margin:0 auto;background:#f0f0f0;border:2px dashed #ccc;border-radius:4px;display:flex;align-items:center;justify-content:center;color:#999;font-size:12px}
+
+  .preview-note{font-size:11px;color:#aaa;margin-top:12px}
+  .btn-row{display:flex;gap:8px;justify-content:center;margin-top:14px}
+  .action-btn{padding:12px 24px;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;transition:.2s}
+  .action-btn:active{transform:scale(.96)}
+  .btn-primary{background:#4a7c59;color:#fff}
+  .btn-primary:hover{background:#3a6649}
+
+  .help-box{background:#fff;border:1px solid #e8e0d0;border-radius:8px;padding:14px;margin-top:12px;text-align:left}
+  .help-box h3{font-size:12px;font-weight:700;margin-bottom:6px;color:#3a3020}
+  .help-box p{font-size:11px;color:#666;line-height:1.7;margin-bottom:5px}
+  .help-box p:last-child{margin-bottom:0}
+  .help-box .step{display:inline-block;background:#4a7c59;color:#fff;border-radius:4px;padding:1px 6px;font-size:10px;font-weight:700;margin-right:4px}
+
+  .ss-mode{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:#fff;z-index:999;overflow:hidden;align-items:flex-start;justify-content:center}
+  .ss-mode.on{display:flex}
+  .ss-receipt{width:384px;background:#fff;text-align:left;padding:16px 12px}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div class="header">
+    <h1>🖨️ SUNMI 名刺デザイナー</h1>
+    <p>レシート型名刺をノーコードでカスタマイズ ─ ブラウザで開くだけで使えます</p>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('edit')">✏️ 編集</button>
+    <button class="tab-btn" onclick="switchTab('preview')">👁️ プレビュー</button>
+  </div>
+  <div class="content">
+    <div id="edit-panel" class="panel active"></div>
+    <div id="preview-panel" class="panel preview-panel">
+      <div class="preview-label">── 印刷プレビュー（実寸に近い表示） ──</div>
+      <div id="receipt" class="receipt">
+        <div class="perf-edge perf-top"></div>
+        <div id="receipt-content"></div>
+        <div class="perf-edge perf-bottom"></div>
+      </div>
+      <div class="preview-note">SUNMI 58mm感熱紙 = 384px 幅</div>
+      <div class="btn-row">
+        <button class="action-btn btn-primary" onclick="enterScreenshotMode()">📸 スクショ用に全画面表示</button>
+      </div>
+      <div class="help-box">
+        <h3>🖨️ 印刷のながれ</h3>
+        <p><span class="step">1</span>上の「📸 スクショ用に全画面表示」を押す</p>
+        <p><span class="step">2</span>白い画面に名刺だけが表示される → スクショを撮る</p>
+        <p style="padding-left:28px;font-size:10px;color:#999">
+          <span style="display:inline-block;background:#555;color:#fff;padding:1px 6px;border-radius:3px;font-size:9px;font-weight:700">電源</span>
+          ＋ <span style="display:inline-block;background:#555;color:#fff;padding:1px 6px;border-radius:3px;font-size:9px;font-weight:700">音量 ▼</span> 同時に長押し
+        </p>
+        <p><span class="step">3</span>Androidの「戻る」ボタンで編集画面に戻れます</p>
+        <p><span class="step">4</span>mobile-printer →「汎用印刷」→「画像」→ スクショを選んで印刷！</p>
+        <p style="font-size:10px;color:#aaa;margin-top:4px">スクショは Pictures/Screenshots に自動保存されます</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="ss-mode" id="ssMode">
+  <div class="ss-receipt" id="ssReceipt"></div>
+</div>
+
+<script>
+// ===== Data =====
+var sections = [
+  {id:"header_image",type:"image",label:"ヘッダー画像",enabled:false,src:"",maxHeight:120},
+  {id:"name_ja",type:"text",label:"名前（日本語）",enabled:true,text:"山田 太郎",fontSize:28,bold:true,align:"center",icon:""},
+  {id:"name_en",type:"text",label:"名前（英語）",enabled:true,text:"Taro Yamada",fontSize:16,bold:false,align:"center",icon:""},
+  {id:"divider1",type:"divider",label:"区切り線①",enabled:true,style:"solid"},
+  {id:"title",type:"text",label:"肩書き",enabled:true,text:"ソフトウェアエンジニア",fontSize:14,bold:false,align:"center",icon:""},
+  {id:"company",type:"text",label:"所属",enabled:true,text:"株式会社サンプル",fontSize:14,bold:false,align:"center",icon:""},
+  {id:"divider2",type:"divider",label:"区切り線②",enabled:true,style:"dashed"},
+  {id:"email",type:"text",label:"メール",enabled:true,text:"taro@example.com",fontSize:12,bold:false,align:"center",icon:"✉"},
+  {id:"phone",type:"text",label:"電話",enabled:false,text:"090-1234-5678",fontSize:12,bold:false,align:"center",icon:"☎"},
+  {id:"website",type:"text",label:"ウェブサイト",enabled:false,text:"https://example.com",fontSize:12,bold:false,align:"center",icon:"🌐"},
+  {id:"github",type:"text",label:"GitHub",enabled:true,text:"@yamada-taro",fontSize:12,bold:false,align:"center",icon:"⌨"},
+  {id:"twitter",type:"text",label:"X (Twitter)",enabled:true,text:"@yamada_taro",fontSize:12,bold:false,align:"center",icon:"𝕏"},
+  {id:"divider3",type:"divider",label:"区切り線③",enabled:true,style:"dotted"},
+  {id:"message",type:"text",label:"フリーメッセージ",enabled:true,text:"お気軽にお声がけください！",fontSize:12,bold:false,align:"center",icon:""},
+  {id:"qrcode",type:"qrcode",label:"QRコード",enabled:true,data:"https://github.com/yamada-taro",size:140,caption:"GitHub Profile"}
+];
+
+var expandedId = null;
+var addMenuOpen = false;
+
+// ===== QR Code generation =====
+function generateQR(data, size) {
+  // Use qrcode-generator library if available
+  if (typeof qrcode !== 'undefined') {
+    try {
+      var qr = qrcode(0, 'M');
+      qr.addData(data);
+      qr.make();
+      var count = qr.getModuleCount();
+      var cellSize = size / count;
+      var svgRects = '';
+      for (var r = 0; r < count; r++) {
+        for (var c = 0; c < count; c++) {
+          if (qr.isDark(r, c)) {
+            svgRects += '<rect x="' + (c * cellSize) + '" y="' + (r * cellSize) + '" width="' + (cellSize + 0.5) + '" height="' + (cellSize + 0.5) + '" fill="#000"/>';
+          }
+        }
+      }
+      return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '" style="background:#fff">' + svgRects + '</svg>';
+    } catch(e) {
+      // Fall through to fallback
+    }
+  }
+  // Fallback: show placeholder
+  return '<div style="width:' + size + 'px;height:' + size + 'px;border:2px solid #333;display:flex;align-items:center;justify-content:center;font-size:10px;color:#999;border-radius:4px;margin:0 auto">QR (オフライン)</div>';
+}
+
+// ===== Tab =====
+function switchTab(name) {
+  var btns = document.querySelectorAll('.tab-btn');
+  var tabs = ['edit','preview'];
+  for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('active', tabs[i] === name);
+  var panels = document.querySelectorAll('.panel');
+  for (var i = 0; i < panels.length; i++) panels[i].classList.remove('active');
+  document.getElementById(name + '-panel').classList.add('active');
+  if (name === 'preview') renderPreview();
+}
+
+// ===== Editor =====
+function renderEditor() {
+  var container = document.getElementById('edit-panel');
+  var html = '';
+  for (var idx = 0; idx < sections.length; idx++) {
+    var s = sections[idx];
+    var isExpanded = expandedId === s.id;
+    var typeIcon = s.type === 'text' ? '📝' : s.type === 'qrcode' ? '📱' : s.type === 'divider' ? '─' : '🖼️';
+
+    html += '<div class="section-card' + (s.enabled ? '' : ' disabled') + '">';
+    html += '<div class="section-header' + (isExpanded ? ' expanded' : '') + '" onclick="toggleExpand(\'' + s.id + '\')">';
+    html += '<span class="section-icon">' + typeIcon + '</span>';
+    html += '<span class="section-label">' + s.label + '</span>';
+    html += '<button class="toggle ' + (s.enabled ? 'on' : 'off') + '" onclick="event.stopPropagation(); toggleEnabled(' + idx + ')"><div class="toggle-knob"></div></button>';
+    html += '<div class="move-btns">';
+    html += '<button class="move-btn" ' + (idx === 0 ? 'disabled' : '') + ' onclick="event.stopPropagation(); moveSection(' + idx + ', -1)">▲</button>';
+    html += '<button class="move-btn" ' + (idx === sections.length - 1 ? 'disabled' : '') + ' onclick="event.stopPropagation(); moveSection(' + idx + ', 1)">▼</button>';
+    html += '</div>';
+    html += '<span class="expand-arrow' + (isExpanded ? ' open' : '') + '">▼</span>';
+    html += '</div>';
+
+    html += '<div class="section-body' + (isExpanded && s.enabled ? ' open' : '') + '">';
+
+    if (s.type === 'text') {
+      html += '<label class="field-label">テキスト</label>';
+      html += '<input type="text" value="' + esc(s.text) + '" oninput="updateField(' + idx + ', \'text\', this.value)">';
+      html += '<div class="row"><div style="flex:1 1 120px"><label class="field-label">サイズ</label>';
+      html += '<div class="range-row"><input type="range" min="8" max="36" value="' + s.fontSize + '" oninput="updateField(' + idx + ', \'fontSize\', +this.value)"><span class="range-val">' + s.fontSize + 'px</span></div></div>';
+      html += '<div><label class="field-label">太字</label>';
+      html += '<button class="chip ' + (s.bold ? 'active' : 'inactive') + '" onclick="updateField(' + idx + ', \'bold\', ' + !s.bold + ')"><b>B</b></button></div>';
+      html += '<div><label class="field-label">配置</label><div style="display:flex;gap:2px">';
+      var aligns = [['left','◀'],['center','◆'],['right','▶']];
+      for (var a = 0; a < aligns.length; a++)
+        html += '<button class="chip ' + (s.align === aligns[a][0] ? 'active' : 'inactive') + '" onclick="updateField(' + idx + ', \'align\', \'' + aligns[a][0] + '\')">' + aligns[a][1] + '</button>';
+      html += '</div></div></div>';
+      html += '<label class="field-label">アイコン（絵文字）</label>';
+      html += '<input type="text" value="' + esc(s.icon || '') + '" oninput="updateField(' + idx + ', \'icon\', this.value)" placeholder="例: ✉" style="width:80px">';
+    }
+
+    if (s.type === 'qrcode') {
+      html += '<label class="field-label">QRコードのデータ（URL等）</label>';
+      html += '<input type="text" value="' + esc(s.data) + '" oninput="updateField(' + idx + ', \'data\', this.value)">';
+      html += '<label class="field-label">キャプション</label>';
+      html += '<input type="text" value="' + esc(s.caption || '') + '" oninput="updateField(' + idx + ', \'caption\', this.value)">';
+      html += '<label class="field-label">サイズ</label>';
+      html += '<div class="range-row"><input type="range" min="60" max="200" value="' + s.size + '" oninput="updateField(' + idx + ', \'size\', +this.value)"><span class="range-val">' + s.size + 'px</span></div>';
+    }
+
+    if (s.type === 'divider') {
+      html += '<label class="field-label">線のスタイル</label><div style="display:flex;gap:4px">';
+      var styles = [['solid','━━━'],['dashed','┅┅┅'],['dotted','┈┈┈']];
+      for (var st = 0; st < styles.length; st++)
+        html += '<button class="chip ' + (s.style === styles[st][0] ? 'active' : 'inactive') + '" style="min-width:60px" onclick="updateField(' + idx + ', \'style\', \'' + styles[st][0] + '\')">' + styles[st][1] + '</button>';
+      html += '</div>';
+    }
+
+    if (s.type === 'image') {
+      html += '<label class="field-label">画像を選択</label>';
+      html += '<input type="file" accept="image/*" onchange="handleImageUpload(' + idx + ', this)" style="font-size:12px">';
+      html += '<label class="field-label" style="margin-top:8px">最大高さ</label>';
+      html += '<div class="range-row"><input type="range" min="40" max="200" value="' + s.maxHeight + '" oninput="updateField(' + idx + ', \'maxHeight\', +this.value)"><span class="range-val">' + s.maxHeight + 'px</span></div>';
+    }
+
+    if (s.id.indexOf('custom_') === 0)
+      html += '<button class="delete-btn" onclick="deleteSection(' + idx + ')">🗑 このセクションを削除</button>';
+
+    html += '</div></div>';
+  }
+
+  html += '<button class="add-btn" onclick="toggleAddMenu()">＋ セクションを追加</button>';
+  html += '<div class="add-menu' + (addMenuOpen ? ' open' : '') + '">';
+  html += '<button onclick="addSection(\'text\')">📝 テキスト行</button>';
+  html += '<button onclick="addSection(\'divider\')">── 区切り線</button>';
+  html += '<button onclick="addSection(\'qrcode\')">📱 QRコード</button>';
+  html += '<button onclick="addSection(\'image\')">🖼️ 画像</button></div>';
+
+  html += '<div class="hint-box"><div class="hint-title">💡 使い方ヒント</div><ul>';
+  html += '<li>▲▼ ボタンで並び順を変更できます</li>';
+  html += '<li>トグルスイッチでセクションのON/OFFを切り替え</li>';
+  html += '<li>「セクションを追加」で項目を自由に追加</li>';
+  html += '<li>画像は事前に白黒加工するときれいに印刷されます</li>';
+  html += '<li>編集したら「プレビュー」タブで確認しましょう</li></ul></div>';
+
+  container.innerHTML = html;
+}
+
+function esc(str) { return String(str).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function toggleExpand(id) { expandedId = expandedId === id ? null : id; renderEditor(); }
+function toggleEnabled(idx) { sections[idx].enabled = !sections[idx].enabled; renderEditor(); }
+function updateField(idx, key, value) { sections[idx][key] = value; renderEditor(); }
+function moveSection(idx, dir) {
+  var n = idx + dir;
+  if (n < 0 || n >= sections.length) return;
+  var tmp = sections[idx]; sections[idx] = sections[n]; sections[n] = tmp;
+  renderEditor();
+}
+function handleImageUpload(idx, input) {
+  var file = input.files && input.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(e) { sections[idx].src = e.target.result; renderEditor(); };
+  reader.readAsDataURL(file);
+}
+function toggleAddMenu() { addMenuOpen = !addMenuOpen; renderEditor(); }
+function addSection(type) {
+  var id = 'custom_' + Date.now();
+  var defs = {
+    text:{id:id,type:'text',label:'テキスト',enabled:true,text:'新しいテキスト',fontSize:14,bold:false,align:'center',icon:''},
+    divider:{id:id,type:'divider',label:'区切り線',enabled:true,style:'solid'},
+    qrcode:{id:id,type:'qrcode',label:'QRコード',enabled:true,data:'https://example.com',size:120,caption:''},
+    image:{id:id,type:'image',label:'画像',enabled:true,src:'',maxHeight:100}
+  };
+  sections.push(defs[type]); addMenuOpen = false; expandedId = id; renderEditor();
+}
+function deleteSection(idx) {
+  if (confirm('このセクションを削除しますか？')) { sections.splice(idx, 1); renderEditor(); }
+}
+
+// ===== Build receipt HTML =====
+function buildReceiptHTML() {
+  var html = '';
+  for (var i = 0; i < sections.length; i++) {
+    var s = sections[i];
+    if (!s.enabled) continue;
+    if (s.type === 'divider') {
+      html += '<div style="margin:8px 16px;border-bottom:1px ' + s.style + ' #999"></div>';
+    } else if (s.type === 'image') {
+      html += '<div style="text-align:center;margin:8px 0">';
+      if (s.src) html += '<img src="' + s.src + '" style="max-width:100%;max-height:' + s.maxHeight + 'px;object-fit:contain">';
+      else html += '<div style="width:60%;height:' + s.maxHeight + 'px;margin:0 auto;background:#f0f0f0;border:2px dashed #ccc;border-radius:4px;display:flex;align-items:center;justify-content:center;color:#999;font-size:12px">画像未設定</div>';
+      html += '</div>';
+    } else if (s.type === 'qrcode') {
+      html += '<div style="text-align:center;margin:12px 0 4px">' + generateQR(s.data || 'https://example.com', s.size || 120);
+      if (s.caption) html += '<div style="font-size:10px;color:#666;margin-top:4px;text-align:center">' + esc(s.caption) + '</div>';
+      html += '</div>';
+    } else {
+      var bigM = s.fontSize > 20 ? 'margin:10px 4px 2px' : 'margin:3px 4px';
+      var iconH = s.icon ? '<span style="margin-right:4px">' + esc(s.icon) + '</span>' : '';
+      var ls = s.fontSize > 20 ? '0.08em' : '0.02em';
+      html += '<div style="' + bigM + ';color:#1a1a1a;line-height:1.4;word-break:break-all;text-align:' + s.align + ';font-size:' + s.fontSize + 'px;font-weight:' + (s.bold ? 700 : 400) + ';letter-spacing:' + ls + '">' + iconH + esc(s.text) + '</div>';
+    }
+  }
+  return html;
+}
+
+// ===== Preview =====
+function renderPreview() {
+  document.getElementById('receipt-content').innerHTML = buildReceiptHTML();
+}
+
+// ===== Screenshot mode =====
+function enterScreenshotMode() {
+  document.getElementById('ssReceipt').innerHTML = buildReceiptHTML();
+  document.getElementById('ssMode').classList.add('on');
+  history.pushState({ss:true}, '');
+}
+function exitScreenshotMode() {
+  document.getElementById('ssMode').classList.remove('on');
+}
+window.addEventListener('popstate', function() {
+  if (document.getElementById('ssMode').classList.contains('on')) exitScreenshotMode();
+});
+
+// ===== Init =====
+renderEditor();
+</script>
+</body>
+</html>

@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎫 SUNMI チケット＆レターメーカー</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;600;700;900&family=Zen+Maru+Gothic:wght@400;700&family=DotGothic16&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Noto Sans JP',sans-serif;background:#f0ece3;min-height:100vh;color:#333}
+
+  .header{background:linear-gradient(135deg,#1a1510,#3a2e20);padding:16px 18px 12px;color:#fff;border-bottom:3px solid #c9a14a}
+  .header h1{font-size:17px;font-weight:900;letter-spacing:.04em}
+  .header p{font-size:10px;color:#bfaa7a;margin-top:3px}
+
+  .tabs{display:flex;background:#f7f3ea;border-bottom:1px solid #ddd;position:sticky;top:0;z-index:50}
+  .tab{flex:1;padding:10px 4px;border:none;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;background:0 0;color:#999;border-bottom:2px solid transparent;transition:.2s}
+  .tab.on{background:#fff;color:#2a2010;border-bottom-color:#c9a14a}
+
+  .content{max-width:480px;margin:0 auto}
+  .pane{display:none;padding:14px}
+  .pane.on{display:block}
+
+  .mode-bar{display:flex;gap:6px;margin-bottom:14px}
+  .mode-btn{flex:1;padding:10px 6px;border:2px solid #e0d8c8;border-radius:10px;background:#fff;cursor:pointer;text-align:center;font-family:inherit;transition:.2s}
+  .mode-btn.on{border-color:#c9a14a;background:#fdf8ec;box-shadow:0 2px 8px rgba(180,140,40,.15)}
+  .mode-btn .mode-icon{font-size:24px;display:block}
+  .mode-btn .mode-label{font-size:11px;font-weight:700;color:#666;margin-top:2px}
+  .mode-btn.on .mode-label{color:#8a6d20}
+
+  .tpl-row{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto;padding-bottom:4px}
+  .tpl-chip{padding:6px 12px;border:1px solid #ddd;border-radius:20px;background:#fff;cursor:pointer;font-size:11px;font-weight:600;font-family:inherit;white-space:nowrap;transition:.2s}
+  .tpl-chip.on{background:#2a2010;color:#fce9a0;border-color:#2a2010}
+
+  .field{margin-bottom:10px}
+  .field label{display:block;font-size:11px;color:#888;margin-bottom:3px;font-weight:600}
+  .field input,.field textarea,.field select{width:100%;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:13px;font-family:inherit;outline:none;transition:.2s}
+  .field input:focus,.field textarea:focus{border-color:#c9a14a}
+  .field textarea{resize:vertical;min-height:70px;line-height:1.6}
+
+  .emoji-bar{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}
+  .emoji-btn{width:32px;height:32px;border:1px solid #eee;border-radius:6px;background:#fff;cursor:pointer;font-size:16px;transition:.15s}
+  .emoji-btn:hover{background:#fdf8ec;transform:scale(1.15)}
+  .emoji-btn.on{background:#fce9a0;border-color:#c9a14a}
+
+  .preview-area{text-align:center;padding:16px 10px}
+  .preview-label{font-size:11px;color:#aaa;margin-bottom:10px;font-weight:600;letter-spacing:.05em}
+  .receipt{width:384px;max-width:100%;margin:0 auto;background:#FFFEF7;position:relative;box-shadow:0 3px 24px rgba(0,0,0,.12);border-radius:2px;text-align:center;overflow:hidden}
+  .receipt .perf{position:absolute;left:0;right:0;height:5px;background-image:radial-gradient(circle,#ccc 1.2px,transparent 1.2px);background-size:8px 5px}
+  .receipt .perf-t{top:0}
+  .receipt .perf-b{bottom:0}
+  .receipt-inner{padding:20px 16px}
+
+  .btn-row{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+  .action-btn{padding:12px 24px;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;transition:.2s}
+  .action-btn:active{transform:scale(.96)}
+  .btn-primary{background:#c9a14a;color:#fff}
+  .btn-primary:hover{background:#b08a30}
+
+  .help-box{background:#fff;border:1px solid #e8e0d0;border-radius:8px;padding:14px;margin-top:12px;text-align:left}
+  .help-box h3{font-size:12px;font-weight:700;margin-bottom:6px;color:#2a2010}
+  .help-box p{font-size:11px;color:#666;line-height:1.7;margin-bottom:5px}
+  .help-box p:last-child{margin-bottom:0}
+  .help-box .step{display:inline-block;background:#c9a14a;color:#fff;border-radius:4px;padding:1px 6px;font-size:10px;font-weight:700;margin-right:4px}
+
+  /* ===== SCREENSHOT MODE: pure white, receipt only ===== */
+  .ss-mode{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:#fff;z-index:999;overflow:hidden;align-items:flex-start;justify-content:center}
+  .ss-mode.on{display:flex}
+  .ss-receipt{width:384px;background:#fff;text-align:center;padding:16px 12px;margin-top:0}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div class="header">
+    <h1>🎫 SUNMI チケット＆レターメーカー</h1>
+    <p>チケット・クーポン・ミニ手紙をつくって、SUNMIで印刷しよう</p>
+  </div>
+
+  <div class="tabs">
+    <button class="tab on" onclick="openTab('edit')">✏️ つくる</button>
+    <button class="tab" onclick="openTab('preview')">👁️ プレビュー</button>
+  </div>
+
+  <div class="content">
+    <div id="pane-edit" class="pane on">
+      <div class="mode-bar">
+        <button class="mode-btn on" onclick="setMode('ticket')" id="mode-ticket">
+          <span class="mode-icon">🎫</span><span class="mode-label">チケット / クーポン</span>
+        </button>
+        <button class="mode-btn" onclick="setMode('letter')" id="mode-letter">
+          <span class="mode-icon">💌</span><span class="mode-label">ミニ手紙 / メッセージ</span>
+        </button>
+      </div>
+      <div class="tpl-row" id="tpl-row"></div>
+      <div id="fields"></div>
+      <div class="field">
+        <label>🎨 飾り絵文字（ヘッダーとフッターに表示）</label>
+        <div class="emoji-bar" id="emoji-bar"></div>
+      </div>
+      <div class="field">
+        <label>フォントスタイル</label>
+        <select id="fontSelect" onchange="D.font=this.value">
+          <option value="Noto Sans JP">ゴシック（ノーマル）</option>
+          <option value="Zen Maru Gothic">まる字（やさしい）</option>
+          <option value="DotGothic16">ドット（レトロ）</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="pane-preview" class="pane preview-area">
+      <div class="preview-label">── 印刷プレビュー ──</div>
+      <div class="receipt" id="receipt">
+        <div class="perf perf-t"></div>
+        <div class="receipt-inner" id="receipt-inner"></div>
+        <div class="perf perf-b"></div>
+      </div>
+
+      <div class="btn-row">
+        <button class="action-btn btn-primary" onclick="enterScreenshotMode()">📸 スクショ用に全画面表示</button>
+      </div>
+
+      <div class="help-box">
+        <h3>🖨️ 印刷のながれ</h3>
+        <p><span class="step">1</span>上の「📸 スクショ用に全画面表示」を押す</p>
+        <p><span class="step">2</span>白い画面にチケットだけが表示される → スクショを撮る</p>
+        <p style="padding-left:28px;font-size:10px;color:#999">
+          <span style="display:inline-block;background:#555;color:#fff;padding:1px 6px;border-radius:3px;font-size:9px;font-weight:700">電源</span>
+          ＋ <span style="display:inline-block;background:#555;color:#fff;padding:1px 6px;border-radius:3px;font-size:9px;font-weight:700">音量 ▼</span> 同時に長押し
+        </p>
+        <p><span class="step">3</span>Androidの「戻る」ボタンで編集画面に戻れます</p>
+        <p><span class="step">4</span>mobile-printer →「汎用印刷」→「画像」→ スクショを選んで印刷！</p>
+        <p style="font-size:10px;color:#aaa;margin-top:4px">スクショは Pictures/Screenshots に自動保存されます</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SCREENSHOT MODE: 白背景にレシートだけ。UIなし。 -->
+<div class="ss-mode" id="ssMode">
+  <div class="ss-receipt" id="ssReceipt"></div>
+</div>
+
+<script>
+var EMOJIS = ['🎉','🎊','⭐','✨','🌸','🎵','❤️','🍀','🎁','🏆','☕','🍕','🎂','🎈','🔥','🌈','💎','🌟','🎪','🍻','👑','🎯','🎶','💐','🧁','🍺','🎤','📸','🎬','🎸'];
+var TEMPLATES = {
+  ticket: [
+    {id:'event',name:'イベント入場券',fields:{title:'イベント名',subtitle:'日時・場所',detail:'詳細',serial:'No.'},defaults:{title:'SUNMI ファンミーティング',subtitle:'2026.2.14 (土) 14:00〜 東京・渋谷',detail:'一般入場 1名様',serial:'#001'}},
+    {id:'coupon',name:'割引クーポン',fields:{title:'クーポン名',subtitle:'条件・期限',detail:'特典内容',serial:'Code'},defaults:{title:'ドリンク無料券',subtitle:'2026年3月末まで有効',detail:'お好きなドリンク1杯をサービス！',serial:'DRINK-2026'}},
+    {id:'lottery',name:'抽選券',fields:{title:'タイトル',subtitle:'日時・イベント名',detail:'備考',serial:'No.'},defaults:{title:'🎊 お年玉抽選券 🎊',subtitle:'新年会 2026',detail:'当選発表は会場にて！',serial:'A-042'}},
+    {id:'reward',name:'ごほうびチケット',fields:{title:'チケット名',subtitle:'発行者',detail:'内容',serial:''},defaults:{title:'がんばったで賞',subtitle:'発行: おかあさん',detail:'好きなおやつ 1つ選べる券',serial:''}},
+    {id:'gift',name:'ギフトカード',fields:{title:'タイトル',subtitle:'from',detail:'メッセージ',serial:''},defaults:{title:'🎁 Thank You! 🎁',subtitle:'From: Taro',detail:'日頃の感謝をこめて',serial:''}}
+  ],
+  letter: [
+    {id:'thankyou',name:'ありがとう',fields:{to:'To',body:'メッセージ',from:'From'},defaults:{to:'あなたへ',body:'今日は楽しかったです！\nまた会えるのを\n楽しみにしています。',from:'太郎より'}},
+    {id:'meetup',name:'勉強会メモ',fields:{to:'イベント名',body:'今日の感想 / メモ',from:'名前'},defaults:{to:'React勉強会 #42',body:'Hooksの深い話が\nとても参考になりました！\n次回も参加します。',from:'山田太郎'}},
+    {id:'encourage',name:'応援メッセージ',fields:{to:'To',body:'メッセージ',from:'From'},defaults:{to:'がんばるあなたへ',body:'いつも応援しています！\n無理せず、\n自分のペースで。',from:'友より'}},
+    {id:'love',name:'ラブレター♡',fields:{to:'To',body:'メッセージ',from:'From'},defaults:{to:'大切なあなたへ',body:'いつもそばにいてくれて\nありがとう。\nこれからもよろしくね。',from:'♡'}},
+    {id:'free',name:'フリー',fields:{to:'タイトル',body:'本文',from:'署名'},defaults:{to:'',body:'',from:''}}
+  ]
+};
+
+var D = {mode:'ticket', tplIdx:0, values:{}, emoji:'🎫', font:'Noto Sans JP'};
+
+// TAB
+function openTab(name) {
+  var tabs = document.querySelectorAll('.tab');
+  var names = ['edit','preview'];
+  for (var i = 0; i < tabs.length; i++) tabs[i].classList.toggle('on', names[i] === name);
+  var panes = document.querySelectorAll('.pane');
+  for (var i = 0; i < panes.length; i++) panes[i].classList.remove('on');
+  document.getElementById('pane-' + name).classList.add('on');
+  if (name === 'preview') renderPreview();
+}
+
+// MODE
+function setMode(m) {
+  D.mode = m; D.tplIdx = 0; loadDefaults();
+  document.getElementById('mode-ticket').classList.toggle('on', m === 'ticket');
+  document.getElementById('mode-letter').classList.toggle('on', m === 'letter');
+  renderTemplates(); renderFields(); renderEmojis();
+}
+function loadDefaults() {
+  var tpl = TEMPLATES[D.mode][D.tplIdx];
+  D.values = {};
+  for (var k in tpl.defaults) D.values[k] = tpl.defaults[k];
+  D.emoji = D.mode === 'ticket' ? '🎫' : '💌';
+}
+
+// TEMPLATES
+function renderTemplates() {
+  var html = '', list = TEMPLATES[D.mode];
+  for (var i = 0; i < list.length; i++)
+    html += '<button class="tpl-chip' + (i === D.tplIdx ? ' on' : '') + '" onclick="pickTpl(' + i + ')">' + list[i].name + '</button>';
+  document.getElementById('tpl-row').innerHTML = html;
+}
+function pickTpl(i) { D.tplIdx = i; loadDefaults(); renderTemplates(); renderFields(); }
+
+// FIELDS
+function renderFields() {
+  var tpl = TEMPLATES[D.mode][D.tplIdx], f = tpl.fields, html = '', keys = Object.keys(f);
+  for (var i = 0; i < keys.length; i++) {
+    var key = keys[i], label = f[key], val = esc(D.values[key] || '');
+    if (key === 'body' || key === 'detail')
+      html += '<div class="field"><label>' + label + '</label><textarea data-key="' + key + '" oninput="onFieldChange(this)">' + val + '</textarea></div>';
+    else
+      html += '<div class="field"><label>' + label + '</label><input type="text" data-key="' + key + '" value="' + val + '" oninput="onFieldChange(this)"></div>';
+  }
+  document.getElementById('fields').innerHTML = html;
+}
+function onFieldChange(el) { D.values[el.getAttribute('data-key')] = el.value; }
+
+// EMOJIS
+function renderEmojis() {
+  var html = '';
+  for (var i = 0; i < EMOJIS.length; i++) {
+    var e = EMOJIS[i];
+    html += '<button class="emoji-btn' + (D.emoji === e ? ' on' : '') + '" onclick="pickEmoji(' + i + ')">' + e + '</button>';
+  }
+  document.getElementById('emoji-bar').innerHTML = html;
+}
+function pickEmoji(i) { D.emoji = EMOJIS[i]; renderEmojis(); }
+
+// BUILD RECEIPT HTML
+function buildReceiptHTML() {
+  var v = D.values, ff = D.font, html = '';
+  var deco = '';
+  for (var i = 0; i < 8; i++) deco += D.emoji + ' ';
+
+  if (D.mode === 'ticket') {
+    html += '<div style="font-size:10px;color:#999;letter-spacing:4px;overflow:hidden;white-space:nowrap;height:16px">' + deco + '</div>';
+    html += '<div style="margin:12px 0 6px;font-family:\'' + ff + '\',sans-serif">';
+    html += '<div style="font-size:22px;font-weight:900;line-height:1.3;letter-spacing:.03em">' + esc(v.title || '') + '</div></div>';
+    html += '<div style="border-top:1px dashed #aaa;border-bottom:1px dashed #aaa;margin:8px 0;padding:10px 4px;font-family:\'' + ff + '\',sans-serif">';
+    if (v.subtitle) html += '<div style="font-size:13px;font-weight:600;margin-bottom:4px">' + esc(v.subtitle) + '</div>';
+    if (v.detail) html += '<div style="font-size:14px;white-space:pre-wrap;line-height:1.5;margin-top:6px">' + esc(v.detail) + '</div>';
+    html += '</div>';
+    if (v.serial) html += '<div style="margin:10px 0 4px;font-family:\'DotGothic16\',monospace;font-size:18px;letter-spacing:.1em;font-weight:700">' + esc(v.serial) + '</div>';
+    html += '<div style="margin:8px auto;width:80px;height:80px;border:2px solid #333;display:flex;align-items:center;justify-content:center;font-size:9px;color:#999;border-radius:4px">QR</div>';
+    html += '<div style="font-size:10px;color:#999;letter-spacing:4px;overflow:hidden;white-space:nowrap;height:16px;margin-top:8px">' + deco + '</div>';
+  }
+
+  if (D.mode === 'letter') {
+    html += '<div style="font-size:10px;letter-spacing:4px;overflow:hidden;white-space:nowrap;height:16px;color:#bbb">' + deco + '</div>';
+    html += '<div style="margin:14px 0 8px;font-family:\'' + ff + '\',sans-serif">';
+    if (v.to) html += '<div style="font-size:15px;font-weight:700;margin-bottom:12px">' + esc(v.to) + '</div>';
+    html += '<div style="border-top:1px dotted #ccc;margin-bottom:12px"></div>';
+    if (v.body) html += '<div style="font-size:14px;line-height:1.8;text-align:left;padding:0 8px;white-space:pre-wrap;font-family:\'' + ff + '\',sans-serif">' + esc(v.body) + '</div>';
+    html += '<div style="border-top:1px dotted #ccc;margin:12px 0"></div>';
+    if (v.from) html += '<div style="font-size:13px;text-align:right;padding-right:12px;font-weight:600;font-family:\'' + ff + '\',sans-serif">' + esc(v.from) + '</div>';
+    html += '</div>';
+    html += '<div style="font-size:10px;letter-spacing:4px;overflow:hidden;white-space:nowrap;height:16px;color:#bbb;margin-top:8px">' + deco + '</div>';
+  }
+
+  var now = new Date();
+  var ts = now.getFullYear() + '.' + P(now.getMonth()+1) + '.' + P(now.getDate()) + ' ' + P(now.getHours()) + ':' + P(now.getMinutes());
+  html += '<div style="font-size:9px;color:#ccc;margin-top:8px;font-family:monospace">' + ts + ' | Printed with SUNMI</div>';
+  return html;
+}
+
+// PREVIEW
+function renderPreview() {
+  document.getElementById('receipt-inner').innerHTML = buildReceiptHTML();
+}
+
+// ===== SCREENSHOT MODE =====
+function enterScreenshotMode() {
+  document.getElementById('ssReceipt').innerHTML = buildReceiptHTML();
+  document.getElementById('ssMode').classList.add('on');
+  // Push a history entry so Android back button exits screenshot mode
+  history.pushState({ss: true}, '');
+}
+
+function exitScreenshotMode() {
+  document.getElementById('ssMode').classList.remove('on');
+}
+
+// Handle Android back button
+window.addEventListener('popstate', function(e) {
+  if (document.getElementById('ssMode').classList.contains('on')) {
+    exitScreenshotMode();
+  }
+});
+
+// UTILS
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function P(n) { return (n < 10 ? '0' : '') + n; }
+
+// INIT
+loadDefaults();
+renderTemplates();
+renderFields();
+renderEmojis();
+</script>
+</body>
+</html>
